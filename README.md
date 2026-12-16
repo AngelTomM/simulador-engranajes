@@ -1,12 +1,12 @@
 # Simulador de Interferencia en Engranajes a Evolvente
 
-Simulador web interactivo en HTML5/Canvas (sin dependencias externas) para visualizar el engrane de engranajes cilíndricos de dientes rectos con perfil a evolvente y analizar la condición geométrica de interferencia.
+Simulador web interactivo en HTML5/Canvas para visualizar el engrane de engranajes cilíndricos de dientes rectos con perfil a evolvente y analizar la condición geométrica de interferencia.
 
 ## Demo en línea
 
-Una vez activado GitHub Pages, el simulador queda disponible en:
+El simulador queda disponible en:
 
-https://angeltomm.github.io/simulador-engranajes/
+<https://angeltomm.github.io/simulador-engranajes/>
 
 ## Características
 
