@@ -162,6 +162,8 @@
           </div>
           <div class="btn-group">
             <button id="btnPlay" class="primary">Reproducir</button>
+            <button id="btnDir" title="Cambiar sentido de giro del piñón conductor">Giro: ↻ Horario</button>
+            <button id="btnContact" class="active" title="Activar o desactivar punto(s) de contacto sobre la recta de engrane">Contacto: ON</button>
             <button id="btnFills" title="Activar o desactivar áreas coloreadas de interferencia y zona trocoidal">Áreas: OFF</button>
             <button id="btnResetPan">Centrar</button>
           </div>
@@ -178,6 +180,7 @@
           <span class="legend-item"><span class="swatch-line" style="border-color:#9333ea; border-top-style:dotted"></span> D<sub>b</sub> (base)</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#d97706"></span> D<sub>i</sub> (interior / raíz)</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#0ea5e9"></span> Recta de engrane</span>
+          <span class="legend-item"><span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:#f59e0b;border:1.5px solid #111827"></span> Punto de contacto</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#ea580c; border-top-style:dashed"></span> Curva / zona trocoidal</span>
           <span class="legend-item"><span class="swatch-box" style="background:rgba(239,68,68,0.6); border:1px solid #ef4444"></span> Interferencia / solapamiento</span>
         </div>
@@ -255,6 +258,7 @@
             <label><input id="chkDb" type="checkbox" checked /> D<sub>b</sub> (base)</label>
             <label><input id="chkDi" type="checkbox" checked /> D<sub>i</sub> (raíz)</label>
             <label><input id="chkLoa" type="checkbox" checked /> Recta de engrane</label>
+            <label><input id="chkContact" type="checkbox" checked /> Punto de contacto</label>
             <label><input id="chkTrochoid" type="checkbox" /> Curva trocoidal</label>
             <label><input id="chkFills" type="checkbox" /> Áreas coloreadas</label>
             <label><input id="chkLabels" type="checkbox" /> Etiquetas</label>
@@ -327,6 +331,7 @@
         M: 4.0,
         refM: 4.0,
         playing: false,
+        dir: 1, // +1: horario (piñón conductor), -1: antihorario
         speed: 0.4,
         angle1: 0,
         viewMode: 'mesh',
@@ -338,6 +343,7 @@
         showDb: true,
         showDi: true,
         showLoa: true,
+        showContact: true,
         showTrochoid: false,
         showFills: false,
         showLabels: false,
@@ -364,10 +370,13 @@
         chkDb: document.getElementById('chkDb'),
         chkDi: document.getElementById('chkDi'),
         chkLoa: document.getElementById('chkLoa'),
+        chkContact: document.getElementById('chkContact'),
         chkTrochoid: document.getElementById('chkTrochoid'),
         chkFills: document.getElementById('chkFills'),
         chkLabels: document.getElementById('chkLabels'),
         btnPlay: document.getElementById('btnPlay'),
+        btnDir: document.getElementById('btnDir'),
+        btnContact: document.getElementById('btnContact'),
         btnFills: document.getElementById('btnFills'),
         btnViewFull: document.getElementById('btnViewFull'),
         btnViewMesh: document.getElementById('btnViewMesh'),
@@ -522,6 +531,10 @@
         el.valM.textContent = fmt(state.M, 1) + ' mm';
         el.valSpeed.textContent = fmt(state.speed, 2) + ' rad/s';
         el.valLineW.textContent = fmt(state.lineScale, 1) + '×';
+        el.btnDir.textContent = state.dir === 1 ? 'Giro: ↻ Horario' : 'Giro: ↺ Antihorario';
+        el.btnContact.textContent = state.showContact ? 'Contacto: ON' : 'Contacto: OFF';
+        el.btnContact.classList.toggle('active', state.showContact);
+        el.chkContact.checked = state.showContact;
         el.btnFills.textContent = state.showFills ? 'Áreas: ON' : 'Áreas: OFF';
         el.btnFills.classList.toggle('active', state.showFills);
         el.chkFills.checked = state.showFills;
@@ -677,11 +690,11 @@
           // Acercamiento a un par de dientes sobre la zona de engrane / interferencia
           const tFocus = g.interfPinion ? 0.55 * (g.tT1 + g.tA) * 0.5 : 0.35 * g.tT1;
           cx = -tFocus * g.sinP;
-          cy = tFocus * g.cosP;
+          cy = state.dir * tFocus * g.cosP;
           worldSpan = 5.4 * Mref;
         } else if (state.viewMode === 't1') {
           const t1x = -g.tT1 * g.sinP;
-          const t1y = g.tT1 * g.cosP;
+          const t1y = state.dir * g.tT1 * g.cosP;
           cx = t1x * 0.7;
           cy = t1y * 0.7;
           worldSpan = Math.max(9 * Mref, rp1Ref * g.sinP * 2.8);
@@ -824,6 +837,39 @@
         drawGear(poly1, -g.rp1, 0, rot1, col.gear1Fill, col.gear1Stroke, g.rp1);
         drawGear(poly2, g.rp2, 0, rot2, col.gear2Fill, col.gear2Stroke, g.rp2);
 
+        // Flechas de sentido de giro (piñón conductor y corona conducida)
+        const drawDirArrow = (cx, rp, dirCW, color, alpha) => {
+          const rArr = Math.max(g.M * 1.1, rp * 0.42);
+          const span = Math.PI * 0.52;
+          const startA = -Math.PI * 0.76;
+          const endA = startA + span;
+          ctx.save();
+          ctx.translate(cx, 0);
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = 2.0 * lw;
+          ctx.beginPath();
+          ctx.arc(0, 0, rArr, startA, endA, false);
+          ctx.stroke();
+
+          // Punta de flecha en endA (si horario, dirCW=+1) o en startA (si antihorario, dirCW=-1)
+          const tipA = dirCW > 0 ? endA : startA;
+          const tangA = tipA + (dirCW > 0 ? Math.PI / 2 : -Math.PI / 2);
+          const tx = rArr * Math.cos(tipA);
+          const ty = rArr * Math.sin(tipA);
+          const head = Math.max(5.5 * px, rArr * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx - head * Math.cos(tangA - 0.45), ty - head * Math.sin(tangA - 0.45));
+          ctx.lineTo(tx - head * Math.cos(tangA + 0.45), ty - head * Math.sin(tangA + 0.45));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawDirArrow(-g.rp1, g.rp1, state.dir, col.gear1Stroke, 0.85);
+        drawDirArrow(g.rp2, g.rp2, -state.dir, col.gear2Stroke, 0.55);
+
         // Curvas trocoidales (trayectoria exacta de la punta conjugada en la raíz de cada diente del piñón)
         if (state.showTrochoid && trochoidBranches.length > 0) {
           ctx.save();
@@ -901,7 +947,7 @@
 
         if (state.showLoa) {
           const ux = -g.sinP;
-          const uy = g.cosP;
+          const uy = state.dir * g.cosP;
           const tMin = Math.min(g.tT2, g.tB) - 3 * g.M;
           const tMax = Math.max(g.tT1, g.tA, phiArcR) + 2.2 * g.M;
 
@@ -966,10 +1012,52 @@
           }
 
           ctx.beginPath();
-          ctx.arc(0, 0, phiArcR, -Math.PI / 2 - g.phi, -Math.PI / 2);
+          if (state.dir > 0) {
+            ctx.arc(0, 0, phiArcR, -Math.PI / 2 - g.phi, -Math.PI / 2);
+          } else {
+            ctx.arc(0, 0, phiArcR, Math.PI / 2, Math.PI / 2 + g.phi);
+          }
           ctx.strokeStyle = '#0ea5e9';
           ctx.lineWidth = 1.6 * lw;
           ctx.stroke();
+          ctx.restore();
+        }
+
+        // Punto(s) de contacto activos desplazándose sobre la recta de engrane
+        if (state.showContact) {
+          const ux = -g.sinP;
+          const uy = state.dir * g.cosP;
+          const tAvalid = Math.min(g.tA, g.tT1);
+          const tBvalid = Math.max(g.tB, g.tT2);
+          // Fase exacta: t_k = -pb/4 - rb1 * (dir * rot1) + k * pb
+          const tBase = ((-g.pb / 4 - g.rb1 * (state.dir * rot1)) % g.pb + g.pb) % g.pb;
+          const kMin = Math.floor((tBvalid - tBase) / g.pb) - 1;
+          const kMax = Math.ceil((tAvalid - tBase) / g.pb) + 1;
+          ctx.save();
+          for (let k = kMin; k <= kMax; k++) {
+            const tk = tBase + k * g.pb;
+            if (tk < tBvalid - 1e-6 || tk > tAvalid + 1e-6) continue;
+            const cx = tk * ux;
+            const cy = -tk * uy;
+            // Halo suave
+            ctx.beginPath();
+            ctx.arc(cx, cy, 9.5 * px, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+            ctx.fill();
+            // Núcleo brillante con borde de alto contraste
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5.2 * px, 0, Math.PI * 2);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8 * px;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6.2 * px, 0, Math.PI * 2);
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 1.0 * px;
+            ctx.stroke();
+          }
           ctx.restore();
         }
 
@@ -977,24 +1065,26 @@
 
         if (state.showLoa) {
           const ux = -g.sinP;
-          const uy = g.cosP;
+          const uy = state.dir * g.cosP;
+          const dyTop = state.dir > 0 ? -10 : 14;
+          const dyBot = state.dir > 0 ? 14 : -10;
           drawPointLabel(0, 0, 'P (primitivo)', '#16a34a', 10, -6, cam);
-          drawPointLabel(g.tT1 * ux, g.tT1 * uy, 'T₁ (límite piñón)', '#9333ea', -115, -10, cam);
-          drawPointLabel(g.tT2 * ux, g.tT2 * uy, 'T₂ (límite corona)', '#9333ea', 10, 14, cam);
+          drawPointLabel(g.tT1 * ux, g.tT1 * uy, 'T₁ (límite piñón)', '#9333ea', -115, dyTop, cam);
+          drawPointLabel(g.tT2 * ux, g.tT2 * uy, 'T₂ (límite corona)', '#9333ea', 10, dyBot, cam);
           drawPointLabel(
             g.tA * ux, g.tA * uy,
             g.interfPinion ? 'A (¡INTERFERENCIA!)' : 'A (inicio)',
-            g.interfPinion ? '#ef4444' : '#0284c7', 10, -10, cam
+            g.interfPinion ? '#ef4444' : '#0284c7', 10, dyTop, cam
           );
           drawPointLabel(
             g.tB * ux, g.tB * uy,
             g.interfGear ? 'B (¡INTERFERENCIA!)' : 'B (fin)',
-            g.interfGear ? '#ef4444' : '#0284c7', -75, 14, cam
+            g.interfGear ? '#ef4444' : '#0284c7', -75, dyBot, cam
           );
 
           if (state.showLabels) {
             const labelR = phiArcR + 1.0 * g.M;
-            const ang = Math.PI / 2 + g.phi / 2;
+            const ang = state.dir > 0 ? (Math.PI / 2 + g.phi / 2) : (-Math.PI / 2 - g.phi / 2);
             const wx = labelR * Math.cos(ang);
             const wy = labelR * Math.sin(ang);
             const sx = (wx - cam.cx) * cam.scale + W / 2;
@@ -1150,6 +1240,7 @@
       el.chkDb.addEventListener('change', () => { state.showDb = el.chkDb.checked; draw(); });
       el.chkDi.addEventListener('change', () => { state.showDi = el.chkDi.checked; draw(); });
       el.chkLoa.addEventListener('change', () => { state.showLoa = el.chkLoa.checked; draw(); });
+      el.chkContact.addEventListener('change', () => { state.showContact = el.chkContact.checked; refreshAll(); });
       el.chkTrochoid.addEventListener('change', () => { state.showTrochoid = el.chkTrochoid.checked; draw(); });
       el.chkFills.addEventListener('change', () => { state.showFills = el.chkFills.checked; refreshAll(); });
       el.chkLabels.addEventListener('change', () => { state.showLabels = el.chkLabels.checked; draw(); });
@@ -1157,6 +1248,14 @@
       el.btnPlay.addEventListener('click', () => {
         state.playing = !state.playing;
         el.btnPlay.textContent = state.playing ? 'Pausar' : 'Reproducir';
+      });
+      el.btnDir.addEventListener('click', () => {
+        state.dir = -state.dir;
+        refreshAll();
+      });
+      el.btnContact.addEventListener('click', () => {
+        state.showContact = !state.showContact;
+        refreshAll();
       });
       el.btnFills.addEventListener('click', () => {
         state.showFills = !state.showFills;
@@ -1254,7 +1353,7 @@
         const dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
         if (state.playing) {
-          state.angle1 = (state.angle1 + state.speed * dt) % (Math.PI * 2);
+          state.angle1 = (state.angle1 + state.dir * state.speed * dt + Math.PI * 2) % (Math.PI * 2);
           const deg = (state.angle1 * 180 / Math.PI) % 360;
           el.valPhase.textContent = fmt(deg, 1) + '°';
           el.slPhase.value = deg.toFixed(1);
