@@ -238,9 +238,9 @@
             <div class="control">
               <div class="control-head">
                 <label for="slPhase" style="color:var(--muted)">Ángulo manual (θ₁)</label>
-                <span id="valPhase" class="mono">0,0°</span>
+                <span id="valPhase" class="mono">14,0°</span>
               </div>
-              <input id="slPhase" type="range" min="0" max="360" step="0.5" value="0" />
+              <input id="slPhase" type="range" min="0" max="360" step="0.5" value="14" />
             </div>
             <div class="control">
               <div class="control-head">
@@ -333,7 +333,7 @@
         playing: false,
         dir: 1, // +1: horario (piñón conductor), -1: antihorario
         speed: 0.4,
-        angle1: 0,
+        angle1: 14 * Math.PI / 180,
         viewMode: 'mesh',
         zoom: 1.0,
         panX: 0,
