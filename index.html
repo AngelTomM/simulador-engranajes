@@ -567,7 +567,7 @@
         el.outZminRack.textContent = `${Math.ceil(g.zMinRackExact)} (${fmt(g.zMinRackExact, 1)})`;
         el.outContactRatio.textContent = fmt(g.contactRatio, 2);
         el.outC.textContent = `${fmt(g.C, 2)} mm`;
-        el.outRatio.textContent = `i = Z₂ / Z₁ = ${fmt(g.z2 / g.z1, 2)} · Paso circular P = ${fmt(Math.PI * g.M, 2)} mm`;
+        el.outRatio.textContent = `i = Z₂ / Z₁ = ${fmt(g.z2 / g.z1, 2)} · P = ${fmt(Math.PI * g.M, 2)} mm · P_b = ${fmt(g.pb, 2)} mm · Rel. contacto ε_α = ${fmt(g.contactRatio, 2)}`;
 
         const rel1 = g.ri1 < g.rb1
           ? `Dᵢ₁ < D_b1 (flanco no evolvente: ${fmt(g.rb1 - g.ri1)} mm)`
