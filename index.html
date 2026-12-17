@@ -144,7 +144,7 @@
 
     <div class="presets">
       <span class="presets-label">Casos rápidos:</span>
-      <button data-preset="interferencia145" class="preset-btn">Interferencia (φ = 14,5°, Z₁ = 12, Z₂ = 36)</button>
+      <button data-preset="interferencia145" class="preset-btn">Interferencia (φ = 14,5°, Z₁ = 6, Z₂ = 36)</button>
       <button data-preset="interferencia20" class="preset-btn">Interferencia (φ = 20°, Z₁ = 10, Z₂ = 36)</button>
       <button data-preset="sinInterferencia20" class="preset-btn">Sin interferencia (φ = 20°, Z₁ = 18, Z₂ = 36)</button>
       <button data-preset="angulo25" class="preset-btn">φ = 25° (Z₁ = 12, Z₂ = 36)</button>
@@ -180,6 +180,8 @@
           <span class="legend-item"><span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:#f59e0b;border:1.5px solid #111827"></span> Punto de contacto</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#ea580c; border-top-style:dashed"></span> Curva / zona trocoidal</span>
           <span class="legend-item"><span class="swatch-box" style="background:rgba(239,68,68,0.6); border:1px solid #ef4444"></span> Interferencia / solapamiento</span>
+          <span class="legend-item"><span class="swatch-line" style="border-color:#10b981"></span> F<sub>t</sub> (tangencial)</span>
+          <span class="legend-item"><span class="swatch-line" style="border-color:#ec4899"></span> F<sub>r</sub> (radial)</span>
         </div>
       </div>
 
@@ -191,9 +193,9 @@
           <div class="control">
             <div class="control-head">
               <label for="slPhi"><strong>Ángulo de presión (φ)</strong></label>
-              <span id="valPhi" class="mono val">20,0°</span>
+              <span id="valPhi" class="mono val">14,5°</span>
             </div>
-            <input id="slPhi" type="range" min="14" max="28" step="0.5" value="20" />
+            <input id="slPhi" type="range" min="14" max="28" step="0.5" value="14.5" />
             <div class="phi-row">
               <button data-phi="14.5" class="phi-btn">14,5°</button>
               <button data-phi="20" class="phi-btn">20°</button>
@@ -204,9 +206,9 @@
           <div class="control">
             <div class="control-head">
               <label for="slZ1"><strong>Dientes del piñón (Z₁)</strong></label>
-              <span id="valZ1" class="mono val">10</span>
+              <span id="valZ1" class="mono val">6</span>
             </div>
-            <input id="slZ1" type="range" min="6" max="40" step="1" value="10" />
+            <input id="slZ1" type="range" min="6" max="40" step="1" value="6" />
           </div>
 
           <div class="control">
@@ -257,6 +259,7 @@
             <label><input id="chkLoa" type="checkbox" checked /> Recta de engrane</label>
             <label><input id="chkContact" type="checkbox" checked /> Punto de contacto</label>
             <label><input id="chkTrochoid" type="checkbox" /> Curva trocoidal</label>
+            <label><input id="chkForces" type="checkbox" /> Fuerzas (F<sub>t</sub>, F<sub>r</sub>, F<sub>N</sub>)</label>
             <label><input id="chkFills" type="checkbox" /> Áreas coloreadas</label>
             <label><input id="chkLabels" type="checkbox" /> Etiquetas</label>
           </div>
@@ -322,8 +325,8 @@
       const ctx = canvas.getContext('2d');
 
       const state = {
-        phiDeg: 20,
-        z1: 10,
+        phiDeg: 14.5,
+        z1: 6,
         z2: 36,
         M: 4.0,
         refM: 4.0,
@@ -342,6 +345,7 @@
         showLoa: true,
         showContact: true,
         showTrochoid: false,
+        showForces: false,
         showFills: false,
         showLabels: false,
         lineScale: 1.0,
@@ -369,6 +373,7 @@
         chkLoa: document.getElementById('chkLoa'),
         chkContact: document.getElementById('chkContact'),
         chkTrochoid: document.getElementById('chkTrochoid'),
+        chkForces: document.getElementById('chkForces'),
         chkFills: document.getElementById('chkFills'),
         chkLabels: document.getElementById('chkLabels'),
         btnPlay: document.getElementById('btnPlay'),
@@ -676,11 +681,10 @@
           const baseScale = Math.min((W * 0.9) / totalW, (H * 0.88) / totalH);
           return { cx: cx + state.panX, cy: cy + state.panY, scale: baseScale * state.zoom };
         } else if (state.viewMode === 't1') {
-          const t1x = -g.tT1 * g.sinP;
-          const t1y = state.dir * g.tT1 * g.cosP;
-          cx = t1x * 0.7;
-          cy = t1y * 0.7;
-          worldSpan = Math.max(9 * Mref, rp1Ref * g.sinP * 2.8);
+          const tFocus = g.interfPinion ? 0.5 * (g.tT1 + Math.min(g.tA, g.tT1 + 1.5 * g.M)) : g.tT1 * 0.85;
+          cx = -tFocus * g.sinP;
+          cy = state.dir * tFocus * g.cosP;
+          worldSpan = 5.0 * Mref;
         } else {
           cx = 0;
           cy = 0;
@@ -1087,6 +1091,75 @@
           }
         }
 
+        // Descomposición vectorial de fuerzas en el punto primitivo P (piñón sobre corona conducida)
+        if (state.showForces) {
+          const sxP = (0 - cam.cx) * cam.scale + W / 2;
+          const syP = (0 + cam.cy) * cam.scale + H / 2;
+          const Lt = 100; // longitud visual fija de Ft (px) para apreciar cómo Fr = Ft·tan(φ) crece con φ
+          const Lr = Lt * Math.tan(g.phi);
+          const sgnY = state.dir; // +1: horario -> Ft hacia abajo (+Y canvas); -1: antihorario -> Ft hacia arriba (-Y canvas)
+          const ftX = sxP, ftY = syP + sgnY * Lt;
+          const frX = sxP + Lr, frY = syP;
+          const fnX = sxP + Lr, fnY = syP + sgnY * Lt;
+
+          const drawArrowScreen = (x0, y0, x1, y1, color, width) => {
+            const ang = Math.atan2(y1 - y0, x1 - x0);
+            const head = 9;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1 - head * 0.7 * Math.cos(ang), y1 - head * 0.7 * Math.sin(ang));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x1 - head * Math.cos(ang - 0.38), y1 - head * Math.sin(ang - 0.38));
+            ctx.lineTo(x1 - head * Math.cos(ang + 0.38), y1 - head * Math.sin(ang + 0.38));
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+          };
+
+          const drawForceTag = (x, y, text, color) => {
+            ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+            const tw = ctx.measureText(text).width;
+            ctx.fillStyle = col.card;
+            ctx.globalAlpha = 0.9;
+            ctx.fillRect(x - 3, y - 11, tw + 6, 15);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = color;
+            ctx.fillText(text, x, y);
+          };
+
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Líneas auxiliares del paralelogramo de fuerzas
+          ctx.beginPath();
+          ctx.moveTo(ftX, ftY);
+          ctx.lineTo(fnX, fnY);
+          ctx.lineTo(frX, frY);
+          ctx.strokeStyle = col.muted;
+          ctx.lineWidth = 1.2 * state.lineScale;
+          ctx.setLineDash([4, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Vectores Ft, Fr y FN
+          const wVec = 2.6 * state.lineScale;
+          drawArrowScreen(sxP, syP, fnX, fnY, '#0284c7', wVec);
+          drawArrowScreen(sxP, syP, ftX, ftY, '#10b981', wVec);
+          drawArrowScreen(sxP, syP, frX, frY, '#ec4899', wVec);
+
+          // Etiquetas claras
+          drawForceTag(ftX - 24, (syP + ftY) / 2 + 4, 'Ft', '#10b981');
+          drawForceTag(frX + 6, frY + (sgnY > 0 ? -6 : 14), `Fr = Ft·tan ${fmt(state.phiDeg, 1)}°`, '#ec4899');
+          drawForceTag(fnX + 6, fnY + (sgnY > 0 ? 12 : -4), 'FN', '#0284c7');
+
+          ctx.restore();
+        }
+
         // Scale bar in mm (bottom-right)
         {
           const targetPx = 80;
@@ -1225,6 +1298,7 @@
       el.chkLoa.addEventListener('change', () => { state.showLoa = el.chkLoa.checked; draw(); });
       el.chkContact.addEventListener('change', () => { state.showContact = el.chkContact.checked; refreshAll(); });
       el.chkTrochoid.addEventListener('change', () => { state.showTrochoid = el.chkTrochoid.checked; draw(); });
+      el.chkForces.addEventListener('change', () => { state.showForces = el.chkForces.checked; draw(); });
       el.chkFills.addEventListener('change', () => { state.showFills = el.chkFills.checked; refreshAll(); });
       el.chkLabels.addEventListener('change', () => { state.showLabels = el.chkLabels.checked; draw(); });
 
@@ -1265,7 +1339,7 @@
       });
 
       const presets = {
-        interferencia145: { phiDeg: 14.5, z1: 12, z2: 36, M: 4, viewMode: 'mesh' },
+        interferencia145: { phiDeg: 14.5, z1: 6, z2: 36, M: 4, viewMode: 'mesh' },
         interferencia20: { phiDeg: 20, z1: 10, z2: 36, M: 4, viewMode: 'mesh' },
         sinInterferencia20: { phiDeg: 20, z1: 18, z2: 36, M: 4, viewMode: 'mesh' },
         angulo25: { phiDeg: 25, z1: 12, z2: 36, M: 4, viewMode: 'mesh' },
