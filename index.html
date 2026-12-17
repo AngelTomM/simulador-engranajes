@@ -1046,29 +1046,80 @@
         }
 
         if (state.showLabels) {
-          const drawCircTag = (r, text, color, angDeg) => {
-            const rad = angDeg * Math.PI / 180;
-            const wx = -g.rp1 + r * Math.cos(rad);
-            const wy = r * Math.sin(rad);
-            const sx = (wx - cam.cx) * cam.scale + W / 2;
-            const sy = (-wy + cam.cy) * cam.scale + H / 2;
-            if (sx < 10 || sx > W - 30 || sy < 15 || sy > H - 15) return;
+          const placedBoxes = [];
+          const overlapsBox = (x, y, w, h) => placedBoxes.some(
+            b => !(x + w + 4 < b.x || x - 4 > b.x + b.w || y + h + 3 < b.y || y - 3 > b.y + b.h)
+          );
+
+          const drawCircTag = (cxWorld, r, text, color, prefFullDeg, prefZoomYFrac) => {
             ctx.save();
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.font = '600 12px system-ui, -apple-system, sans-serif';
             const tw = ctx.measureText(text).width;
-            ctx.fillStyle = col.card;
-            ctx.globalAlpha = 0.85;
-            ctx.fillRect(sx - 3, sy - 11, tw + 6, 14);
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = color;
-            ctx.fillText(text, sx, sy);
+            const bw = tw + 8;
+            const bh = 16;
+            const padL = 14, padR = W - bw - 14, padT = 22, padB = H - 42;
+
+            let best = null;
+
+            // En vista completa usar el ángulo fijo si cae dentro del lienzo
+            if (state.viewMode === 'full') {
+              const rad = prefFullDeg * Math.PI / 180;
+              const sx = (cxWorld + r * Math.cos(rad) - cam.cx) * cam.scale + W / 2 - bw / 2;
+              const sy = (-(r * Math.sin(rad)) + cam.cy) * cam.scale + H / 2;
+              if (sx >= padL && sx <= padR && sy >= padT && sy <= padB && !overlapsBox(sx, sy - 12, bw, bh)) {
+                best = { sx, sy };
+              }
+            }
+
+            // En vistas con zoom (o tras desplazar), elegir un punto visible del arco dentro del viewport
+            if (!best) {
+              const N = 180;
+              const targetY = H * prefZoomYFrac;
+              const targetX = cxWorld < 0 ? W * 0.28 : W * 0.74;
+              let bestScore = Infinity;
+              for (let i = 0; i < N; i++) {
+                const rad = (i * 2 * Math.PI) / N;
+                const sx = (cxWorld + r * Math.cos(rad) - cam.cx) * cam.scale + W / 2 - bw / 2;
+                const sy = (-(r * Math.sin(rad)) + cam.cy) * cam.scale + H / 2;
+                if (sx < padL || sx > padR || sy < padT || sy > padB) continue;
+                const hit = overlapsBox(sx, sy - 12, bw, bh) ? 10000 : 0;
+                const score = hit + Math.abs(sy - targetY) * 1.4 + Math.abs(sx - targetX) * 0.35;
+                if (score < bestScore) {
+                  bestScore = score;
+                  best = { sx, sy };
+                }
+              }
+            }
+
+            if (best) {
+              const bx = best.sx;
+              const by = best.sy - 12;
+              placedBoxes.push({ x: bx, y: by, w: bw, h: bh });
+              ctx.fillStyle = col.card;
+              ctx.globalAlpha = 0.9;
+              ctx.fillRect(bx, by, bw, bh);
+              ctx.globalAlpha = 1;
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(bx, by, bw, bh);
+              ctx.fillStyle = color;
+              ctx.fillText(text, bx + 4, best.sy);
+            }
             ctx.restore();
           };
-          if (state.showDe) drawCircTag(g.re1, 'De₁', '#2563eb', 120);
-          if (state.showDp) drawCircTag(g.rp1, 'Dp₁', '#16a34a', 142);
-          if (state.showDb) drawCircTag(g.rb1, 'Db₁', '#9333ea', 165);
-          if (state.showDi) drawCircTag(g.ri1, 'Di₁', '#d97706', 195);
+
+          // Piñón (1)
+          if (state.showDe) drawCircTag(-g.rp1, g.re1, 'De₁', '#2563eb', 120, 0.84);
+          if (state.showDp) drawCircTag(-g.rp1, g.rp1, 'Dp₁', '#16a34a', 142, 0.75);
+          if (state.showDb) drawCircTag(-g.rp1, g.rb1, 'Db₁', '#9333ea', 165, 0.66);
+          if (state.showDi) drawCircTag(-g.rp1, g.ri1, 'Di₁', '#d97706', 195, 0.56);
+
+          // Corona (2)
+          if (state.showDe) drawCircTag(g.rp2, g.re2, 'De₂', '#2563eb', 55, 0.22);
+          if (state.showDp) drawCircTag(g.rp2, g.rp2, 'Dp₂', '#16a34a', 35, 0.34);
+          if (state.showDb) drawCircTag(g.rp2, g.rb2, 'Db₂', '#9333ea', 15, 0.46);
+          if (state.showDi) drawCircTag(g.rp2, g.ri2, 'Di₂', '#d97706', -10, 0.58);
         }
       }
 
