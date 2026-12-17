@@ -71,8 +71,10 @@
     }
     button.primary:hover { opacity: 0.92; }
     .grid-main { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    .grid-bottom { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: stretch; }
     @media (min-width: 1024px) {
       .grid-main { grid-template-columns: 2fr 1fr; }
+      .grid-bottom { grid-template-columns: 1.45fr 1fr; }
     }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
@@ -258,54 +260,59 @@
             <label><input id="chkLabels" type="checkbox" checked /> Etiquetas</label>
           </div>
         </section>
-
-        <section class="card card-pad">
-          <h2>Diagnóstico de Interferencia</h2>
-          <p id="diagExplain" class="explain"></p>
-          <div class="kpi-grid">
-            <div class="kpi">
-              <div class="kpi-label">Z₁ mín. (con Z₂)</div>
-              <div id="outZminPair" class="kpi-val mono">—</div>
-            </div>
-            <div class="kpi">
-              <div class="kpi-label">Z₁ mín. (cremallera)</div>
-              <div id="outZminRack" class="kpi-val mono">—</div>
-            </div>
-            <div class="kpi">
-              <div class="kpi-label">Rel. contacto ε<sub>α</sub></div>
-              <div id="outContactRatio" class="kpi-val mono">—</div>
-            </div>
-            <div class="kpi">
-              <div class="kpi-label">Dist. centros C</div>
-              <div id="outC" class="kpi-val mono">—</div>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
 
-    <section class="card card-pad">
-      <div class="table-head">
-        <h2>Circunferencias y Parámetros Geométricos (perfil normalizado: addendum = 1,00·M, dedendum = 1,25·M)</h2>
-        <span id="outRatio" class="mono" style="color:var(--muted)"></span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Rueda</th>
-              <th>Z</th>
-              <th>D<sub>e</sub> = M·(Z+2)</th>
-              <th>D<sub>p</sub> = M·Z</th>
-              <th>D<sub>b</sub> = D<sub>p</sub>·cos φ</th>
-              <th>D<sub>i</sub> = D<sub>p</sub>−2,5·M</th>
-              <th>Relación D<sub>i</sub> vs. D<sub>b</sub></th>
-            </tr>
-          </thead>
-          <tbody id="dimsBody" class="mono"></tbody>
-        </table>
-      </div>
-    </section>
+    <div class="grid-bottom">
+      <section class="card card-pad">
+        <div class="table-head">
+          <h2>Circunferencias y Parámetros Geométricos</h2>
+          <span id="outRatio" class="mono" style="color:var(--muted)"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rueda</th>
+                <th>Z</th>
+                <th title="D_e = M·(Z + 2)">D<sub>e</sub> (mm)</th>
+                <th title="D_p = M·Z">D<sub>p</sub> (mm)</th>
+                <th title="D_b = D_p·cos φ">D<sub>b</sub> (mm)</th>
+                <th title="D_i = D_p − 2,5·M">D<sub>i</sub> (mm)</th>
+                <th>D<sub>i</sub> vs. D<sub>b</sub></th>
+              </tr>
+            </thead>
+            <tbody id="dimsBody" class="mono"></tbody>
+          </table>
+        </div>
+        <p class="explain" style="font-size:11px; margin-top:auto;">
+          Perfil normalizado (addendum = 1,00·M, dedendum = 1,25·M): D<sub>e</sub> = M·(Z+2) · D<sub>p</sub> = M·Z · D<sub>b</sub> = D<sub>p</sub>·cos φ · D<sub>i</sub> = D<sub>p</sub> − 2,5·M.
+        </p>
+      </section>
+
+      <section class="card card-pad">
+        <h2>Diagnóstico de Interferencia</h2>
+        <p id="diagExplain" class="explain"></p>
+        <div class="kpi-grid" style="margin-top:auto;">
+          <div class="kpi">
+            <div class="kpi-label">Z₁ mín. (con Z₂)</div>
+            <div id="outZminPair" class="kpi-val mono">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Z₁ mín. (cremallera)</div>
+            <div id="outZminRack" class="kpi-val mono">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Rel. contacto ε<sub>α</sub></div>
+            <div id="outContactRatio" class="kpi-val mono">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Dist. centros C</div>
+            <div id="outC" class="kpi-val mono">—</div>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script>
@@ -570,29 +577,29 @@
         el.outRatio.textContent = `i = Z₂ / Z₁ = ${fmt(g.z2 / g.z1, 2)} · P = ${fmt(Math.PI * g.M, 2)} mm · P_b = ${fmt(g.pb, 2)} mm · Rel. contacto ε_α = ${fmt(g.contactRatio, 2)}`;
 
         const rel1 = g.ri1 < g.rb1
-          ? `Dᵢ₁ < D_b1 (flanco no evolvente: ${fmt(g.rb1 - g.ri1)} mm)`
-          : `Dᵢ₁ ≥ D_b1 (todo el diente es evolvente)`;
+          ? `Dᵢ < D_b (no evolvente: ${fmt(g.rb1 - g.ri1)} mm)`
+          : `Dᵢ ≥ D_b (100 % evolvente)`;
         const rel2 = g.ri2 < g.rb2
-          ? `Dᵢ₂ < D_b2 (flanco no evolvente: ${fmt(g.rb2 - g.ri2)} mm)`
-          : `Dᵢ₂ ≥ D_b2 (todo el diente es evolvente)`;
+          ? `Dᵢ < D_b (no evolvente: ${fmt(g.rb2 - g.ri2)} mm)`
+          : `Dᵢ ≥ D_b (100 % evolvente)`;
 
         el.dimsBody.innerHTML = `
           <tr>
             <td style="font-family:inherit;font-weight:600;color:#2563eb">Piñón (1)</td>
             <td>${g.z1}</td>
-            <td>${fmt(2 * g.re1)} mm</td>
-            <td>${fmt(2 * g.rp1)} mm</td>
-            <td>${fmt(2 * g.rb1)} mm</td>
-            <td>${fmt(2 * g.ri1)} mm</td>
+            <td>${fmt(2 * g.re1)}</td>
+            <td>${fmt(2 * g.rp1)}</td>
+            <td>${fmt(2 * g.rb1)}</td>
+            <td>${fmt(2 * g.ri1)}</td>
             <td style="font-family:inherit;color:var(--muted)">${rel1}</td>
           </tr>
           <tr>
             <td style="font-family:inherit;font-weight:600">Corona (2)</td>
             <td>${g.z2}</td>
-            <td>${fmt(2 * g.re2)} mm</td>
-            <td>${fmt(2 * g.rp2)} mm</td>
-            <td>${fmt(2 * g.rb2)} mm</td>
-            <td>${fmt(2 * g.ri2)} mm</td>
+            <td>${fmt(2 * g.re2)}</td>
+            <td>${fmt(2 * g.rp2)}</td>
+            <td>${fmt(2 * g.rb2)}</td>
+            <td>${fmt(2 * g.ri2)}</td>
             <td style="font-family:inherit;color:var(--muted)">${rel2}</td>
           </tr>
         `;
