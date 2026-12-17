@@ -843,8 +843,8 @@
           ctx.restore();
         }
 
-        // Resaltado exacto del solapamiento físico (intersección polígono 1 ∩ polígono 2)
-        if (state.showFills && (g.interfPinion || g.interfGear)) {
+        // Resaltado exacto del solapamiento físico (intersección polígono 1 ∩ polígono 2, siempre visible)
+        if (g.interfPinion || g.interfGear) {
           ctx.save();
           ctx.translate(-g.rp1, 0);
           ctx.rotate(rot1);
