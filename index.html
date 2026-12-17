@@ -161,8 +161,8 @@
             <button id="btnViewTeeth" class="view-btn">Par de dientes</button>
           </div>
           <div class="btn-group">
-            <button id="btnPlay" class="primary">Pausar</button>
-            <button id="btnFills" class="active" title="Activar o desactivar áreas coloreadas de interferencia y zona trocoidal">Áreas: ON</button>
+            <button id="btnPlay" class="primary">Reproducir</button>
+            <button id="btnFills" title="Activar o desactivar áreas coloreadas de interferencia y zona trocoidal">Áreas: OFF</button>
             <button id="btnResetPan">Centrar</button>
           </div>
         </div>
@@ -256,8 +256,8 @@
             <label><input id="chkDi" type="checkbox" checked /> D<sub>i</sub> (raíz)</label>
             <label><input id="chkLoa" type="checkbox" checked /> Recta de engrane</label>
             <label><input id="chkTrochoid" type="checkbox" checked /> Curva trocoidal</label>
-            <label><input id="chkFills" type="checkbox" checked /> Áreas coloreadas</label>
-            <label><input id="chkLabels" type="checkbox" checked /> Etiquetas</label>
+            <label><input id="chkFills" type="checkbox" /> Áreas coloreadas</label>
+            <label><input id="chkLabels" type="checkbox" /> Etiquetas</label>
           </div>
         </section>
       </div>
@@ -326,7 +326,7 @@
         z2: 36,
         M: 4.0,
         refM: 4.0,
-        playing: true,
+        playing: false,
         speed: 0.4,
         angle1: 0,
         viewMode: 'mesh',
@@ -339,8 +339,8 @@
         showDi: true,
         showLoa: true,
         showTrochoid: true,
-        showFills: true,
-        showLabels: true,
+        showFills: false,
+        showLabels: false,
         lineScale: 1.0,
       };
 
