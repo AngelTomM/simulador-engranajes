@@ -178,7 +178,8 @@
           <span class="legend-item"><span class="swatch-line" style="border-color:#d97706"></span> D<sub>i</sub> (interior / raíz)</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#0ea5e9"></span> Recta de engrane</span>
           <span class="legend-item"><span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:#f59e0b;border:1.5px solid #111827"></span> Punto de contacto</span>
-          <span class="legend-item"><span class="swatch-line" style="border-color:#ea580c; border-top-style:dashed"></span> Curva / zona trocoidal</span>
+          <span class="legend-item"><span class="swatch-line" style="border-color:#ea580c; border-top-style:dashed"></span> Trayectoria de la punta</span>
+          <span class="legend-item"><span class="swatch-box" style="background:rgba(234,88,12,0.22); border:1px solid #ea580c"></span> Zona trocoidal (no evolvente)</span>
           <span class="legend-item"><span class="swatch-box" style="background:rgba(239,68,68,0.6); border:1px solid #ef4444"></span> Interferencia / solapamiento</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#10b981"></span> F<sub>t</sub> (tangencial)</span>
           <span class="legend-item"><span class="swatch-line" style="border-color:#ec4899"></span> F<sub>r</sub> (radial)</span>
@@ -258,7 +259,7 @@
             <label><input id="chkDi" type="checkbox" checked /> D<sub>i</sub> (raíz)</label>
             <label><input id="chkLoa" type="checkbox" checked /> Recta de engrane</label>
             <label><input id="chkContact" type="checkbox" checked /> Punto de contacto</label>
-            <label><input id="chkTrochoid" type="checkbox" /> Curva trocoidal</label>
+            <label><input id="chkTrochoid" type="checkbox" /> Trayectoria de la punta</label>
             <label><input id="chkForces" type="checkbox" /> Fuerzas (F<sub>t</sub>, F<sub>r</sub>, F<sub>N</sub>)</label>
             <label><input id="chkFills" type="checkbox" /> Áreas coloreadas</label>
             <label><input id="chkLabels" type="checkbox" /> Etiquetas</label>
@@ -567,10 +568,10 @@
 
         if (g.interfPinion) {
           el.diagExplain.innerHTML =
-            `El círculo exterior de la corona (<strong>D<sub>e2</sub> = ${fmt(2 * g.re2)} mm</strong>) cruza la recta de engrane en el punto <strong>A</strong> más allá del punto de tangencia <strong>T₁</strong> (supera r<sub>e2,máx</sub> = ${fmt(g.re2Max)} mm en <strong>${fmt(g.excessPinion)} mm</strong>). La punta del diente de la corona invade la zona radial no evolvente del piñón (entre D<sub>i1</sub> y D<sub>b1</sub>), produciendo interferencia o socavación.`;
+            `El círculo exterior de la corona (<strong>D<sub>e2</sub> = ${fmt(2 * g.re2)} mm</strong>) cruza la recta de engrane en el punto <strong>A</strong> más allá del punto de tangencia <strong>T₁</strong> (supera r<sub>e2,máx</sub> = ${fmt(g.re2Max)} mm en <strong>${fmt(g.excessPinion)} mm</strong>). La punta del diente de la corona invade la zona trocoidal (no evolvente) del piñón (entre D<sub>i1</sub> y D<sub>b1</sub>), produciendo interferencia o socavación.`;
         } else if (g.interfGear) {
           el.diagExplain.innerHTML =
-            `El círculo exterior del piñón (<strong>D<sub>e1</sub> = ${fmt(2 * g.re1)} mm</strong>) supera el punto de tangencia <strong>T₂</strong> de la corona en <strong>${fmt(g.excessGear)} mm</strong>, invadiendo el flanco no evolvente de la corona.`;
+            `El círculo exterior del piñón (<strong>D<sub>e1</sub> = ${fmt(2 * g.re1)} mm</strong>) supera el punto de tangencia <strong>T₂</strong> de la corona en <strong>${fmt(g.excessGear)} mm</strong>, invadiendo la zona trocoidal (no evolvente) de la corona.`;
         } else {
           const margin = g.re2Max - g.re2;
           el.diagExplain.innerHTML =
@@ -584,10 +585,10 @@
         el.outRatio.textContent = `i = Z₂ / Z₁ = ${fmt(g.z2 / g.z1, 2)} · P = ${fmt(Math.PI * g.M, 2)} mm · P_b = ${fmt(g.pb, 2)} mm · Rel. contacto ε_α = ${fmt(g.contactRatio, 2)}`;
 
         const rel1 = g.ri1 < g.rb1
-          ? `Dᵢ < D_b (no evolvente: ${fmt(g.rb1 - g.ri1)} mm)`
+          ? `Dᵢ < D_b (zona trocoidal: ${fmt(g.rb1 - g.ri1)} mm)`
           : `Dᵢ ≥ D_b (100 % evolvente)`;
         const rel2 = g.ri2 < g.rb2
-          ? `Dᵢ < D_b (no evolvente: ${fmt(g.rb2 - g.ri2)} mm)`
+          ? `Dᵢ < D_b (zona trocoidal: ${fmt(g.rb2 - g.ri2)} mm)`
           : `Dᵢ ≥ D_b (100 % evolvente)`;
 
         el.dimsBody.innerHTML = `
