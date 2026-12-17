@@ -158,13 +158,10 @@
             <button id="btnViewFull" class="view-btn">Vista completa</button>
             <button id="btnViewMesh" class="view-btn">Zoom en engrane</button>
             <button id="btnViewT1" class="view-btn">Zoom en T₁</button>
-            <button id="btnViewTeeth" class="view-btn">Par de dientes</button>
           </div>
           <div class="btn-group">
             <button id="btnPlay" class="primary">Reproducir</button>
             <button id="btnDir" title="Cambiar sentido de giro del piñón conductor">Giro: ↻ Horario</button>
-            <button id="btnContact" class="active" title="Activar o desactivar punto(s) de contacto sobre la recta de engrane">Contacto: ON</button>
-            <button id="btnFills" title="Activar o desactivar áreas coloreadas de interferencia y zona trocoidal">Áreas: OFF</button>
             <button id="btnResetPan">Centrar</button>
           </div>
         </div>
@@ -376,12 +373,9 @@
         chkLabels: document.getElementById('chkLabels'),
         btnPlay: document.getElementById('btnPlay'),
         btnDir: document.getElementById('btnDir'),
-        btnContact: document.getElementById('btnContact'),
-        btnFills: document.getElementById('btnFills'),
         btnViewFull: document.getElementById('btnViewFull'),
         btnViewMesh: document.getElementById('btnViewMesh'),
         btnViewT1: document.getElementById('btnViewT1'),
-        btnViewTeeth: document.getElementById('btnViewTeeth'),
         btnResetPan: document.getElementById('btnResetPan'),
         btnTheme: document.getElementById('btnTheme'),
         statusBadge: document.getElementById('statusBadge'),
@@ -532,11 +526,7 @@
         el.valSpeed.textContent = fmt(state.speed, 2) + ' rad/s';
         el.valLineW.textContent = fmt(state.lineScale, 1) + '×';
         el.btnDir.textContent = state.dir === 1 ? 'Giro: ↻ Horario' : 'Giro: ↺ Antihorario';
-        el.btnContact.textContent = state.showContact ? 'Contacto: ON' : 'Contacto: OFF';
-        el.btnContact.classList.toggle('active', state.showContact);
         el.chkContact.checked = state.showContact;
-        el.btnFills.textContent = state.showFills ? 'Áreas: ON' : 'Áreas: OFF';
-        el.btnFills.classList.toggle('active', state.showFills);
         el.chkFills.checked = state.showFills;
         const deg = ((state.angle1 * 180 / Math.PI) % 360 + 360) % 360;
         el.valPhase.textContent = fmt(deg, 1) + '°';
@@ -546,7 +536,6 @@
           ['full', el.btnViewFull],
           ['mesh', el.btnViewMesh],
           ['t1', el.btnViewT1],
-          ['teeth', el.btnViewTeeth],
         ].forEach(([mode, btn]) => {
           btn.classList.toggle('active', state.viewMode === mode);
         });
@@ -686,12 +675,6 @@
           const totalH = 2 * Math.max(re1Ref, re2Ref) + 4 * Mref;
           const baseScale = Math.min((W * 0.9) / totalW, (H * 0.88) / totalH);
           return { cx: cx + state.panX, cy: cy + state.panY, scale: baseScale * state.zoom };
-        } else if (state.viewMode === 'teeth') {
-          // Acercamiento a un par de dientes sobre la zona de engrane / interferencia
-          const tFocus = g.interfPinion ? 0.55 * (g.tT1 + g.tA) * 0.5 : 0.35 * g.tT1;
-          cx = -tFocus * g.sinP;
-          cy = state.dir * tFocus * g.cosP;
-          worldSpan = 5.4 * Mref;
         } else if (state.viewMode === 't1') {
           const t1x = -g.tT1 * g.sinP;
           const t1y = state.dir * g.tT1 * g.cosP;
@@ -1253,14 +1236,6 @@
         state.dir = -state.dir;
         refreshAll();
       });
-      el.btnContact.addEventListener('click', () => {
-        state.showContact = !state.showContact;
-        refreshAll();
-      });
-      el.btnFills.addEventListener('click', () => {
-        state.showFills = !state.showFills;
-        refreshAll();
-      });
 
       el.btnTheme.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
@@ -1279,7 +1254,6 @@
       el.btnViewFull.addEventListener('click', () => setView('full'));
       el.btnViewMesh.addEventListener('click', () => setView('mesh'));
       el.btnViewT1.addEventListener('click', () => setView('t1'));
-      el.btnViewTeeth.addEventListener('click', () => setView('teeth'));
       el.btnResetPan.addEventListener('click', () => setView(state.viewMode));
 
       document.querySelectorAll('.phi-btn').forEach(btn => {
